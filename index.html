@@ -236,15 +236,20 @@ function lineSettings() {   // the current program's phone-line sound
 // voices play as they are (Monica, 2026-12-12: "SUPER loud"). They go through their own quieter,
 // softer path.
 const CLICK = /SFX-(pickup|hangup)/;
-const CLICK_DB = -16;
-let clickBus = null;
-function clicks() {
-  if (!clickBus || clickBus.context !== ac) {
-    const g = ac.createGain(), lp = ac.createBiquadFilter();
-    g.gain.value = dbg(CLICK_DB); lp.type = 'lowpass'; lp.frequency.value = 5000;
-    g.connect(lp).connect(master); clickBus = g;
+// Each its own level: the hang-up click is a full-scale snap, softened and 16 dB down; the pick-up is
+// recorded far quieter, so it only comes down 6 dB (16 made it inaudible: Monica, 2026-12-12).
+const CLICK_DB = { pickup: -6, hangup: -16 };
+const clickBuses = new Map();
+function clicks(name) {
+  const kind = /SFX-pickup/.test(name) ? 'pickup' : 'hangup';
+  let g = clickBuses.get(kind);
+  if (!g || g.context !== ac) {
+    g = ac.createGain(); g.gain.value = dbg(CLICK_DB[kind]);
+    if (kind === 'hangup') { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5000; g.connect(lp).connect(master); }
+    else g.connect(master);
+    clickBuses.set(kind, g);
   }
-  return clickBus;
+  return g;
 }
 function hissOn() {   // the line's hiss, looped under the whole call
   hissOff();
@@ -282,7 +287,7 @@ class Call {
       const x = steps[i];
       if (x.pause) { await this.wait(x.pause); continue; }
       on.step?.(x);
-      const s = this.play(bufs[i], 0, CLICK.test(x.a) ? clicks() : master);
+      const s = this.play(bufs[i], 0, CLICK.test(x.a) ? clicks(x.a) : master);
       await new Promise((ok) => { s.onended = ok; });
     }
   }
@@ -410,7 +415,7 @@ const connected = (c) => (x) => { if (PICKUP.test(x.a) && call === c && ui.mode 
 function endCall() {
   if (call) call.stop();
   call = null; hissOff();
-  if (ui.mode !== 'idle' && ac) { const c = new Call(); load(prog.hangup).then((b) => c.play(b, 0, clicks())).catch(() => {}); }
+  if (ui.mode !== 'idle' && ac) { const c = new Call(); load(prog.hangup).then((b) => c.play(b, 0, clicks(prog.hangup))).catch(() => {}); }
   ui = { mode: 'idle', digits: '' };
   render();
   if (pendingSurprise) setTimeout(ringSurprise, 2000);
