@@ -37,6 +37,9 @@ body{background:#000}
 .head.in{justify-content:flex-end;padding-bottom:33.2px}
 .head .ptitle{font-family:"M PLUS Rounded 1c",ui-rounded,-apple-system,system-ui,sans-serif;font-size:28px;font-weight:800;letter-spacing:0;line-height:35.2px;white-space:nowrap;max-width:none;transform:scale(1.0714);transform-origin:50% 100%}
 .ptitle .kt{letter-spacing:-.025em}
+/* Home (Monica, 2026-12-16): the badge 50% bigger, its top where a call's circle's top is; the name and status move down by the extra 42 px. */
+.head.home{padding-bottom:0;margin-bottom:-31.8px}
+.head.home .avatar{width:126px;height:126px}
 .dial{position:relative}
 .title{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",system-ui,sans-serif;font-size:40px;font-weight:700;line-height:1.05;letter-spacing:-.02em;color:var(--top);max-width:320px}
 .digits{font-size:34px;font-weight:300;letter-spacing:.04em;min-height:42px;color:var(--top)}
@@ -385,7 +388,7 @@ function render() {
   const button = ui.mode === 'incoming'
     ? `<button class="call decline" id="decline" aria-label="Decline">${PHONE_SVG}</button><button class="call go" id="accept" aria-label="Accept">${PHONE_SVG}</button>`
     : `<button class="call ${ui.mode === 'idle' ? '' : 'end'}" id="callBtn" aria-label="${ui.mode === 'idle' ? 'Call' : 'End call'}">${PHONE_SVG}</button>`;
-  s.innerHTML = `<div class="head in">${head}</div><div class="dial">${pad()}<div class="row">${button}</div></div>`;
+  s.innerHTML = `<div class="head in ${ui.mode === 'idle' ? 'home' : ''}">${head}</div><div class="dial">${pad()}<div class="row">${button}</div></div>`;
   for (const b of s.querySelectorAll('.k')) b.classList.add('glass');
   for (const b of s.querySelectorAll('.k')) b.addEventListener('pointerdown', (e) => { e.preventDefault(); press(b.dataset.k, b); });
   $('callBtn')?.addEventListener('click', () => (ui.mode === 'idle' ? dialIntro() : endCall()));
