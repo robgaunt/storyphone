@@ -35,6 +35,8 @@ body{background:#000}
 .head .title{transform:translateY(11px) scale(1.0403);transform-origin:50% 0;font-family:"M PLUS Rounded 1c",ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;font-size:44px;font-weight:800;letter-spacing:-.01em;line-height:1.02}
 .head .digits{position:absolute;left:0;right:0;top:calc(50% + 34px)}
 .head.in{justify-content:flex-end;padding-bottom:33.2px}
+.head .ptitle{font-family:"M PLUS Rounded 1c",ui-rounded,-apple-system,system-ui,sans-serif;font-size:28px;font-weight:800;letter-spacing:0;line-height:35.2px;white-space:nowrap;max-width:none;transform:scale(1.0714);transform-origin:50% 100%}
+.ptitle .kt{letter-spacing:-.025em}
 .dial{position:relative}
 .title{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",system-ui,sans-serif;font-size:40px;font-weight:700;line-height:1.05;letter-spacing:-.02em;color:var(--top);max-width:320px}
 .digits{font-size:34px;font-weight:300;letter-spacing:.04em;min-height:42px;color:var(--top)}
@@ -377,12 +379,13 @@ function render() {
   if (tab === 'menu') { menuView(s); return; }
   if (tab === 'contacts') { contactView(s); return; }
   const head = ui.mode === 'idle'
-    ? `<div class="title">${esc(prog.name).replace(/tl/g, '<span class="kt">t</span>l').replace(/^Nutcracker Phone$/, 'Nutcracker<br>Phone')}</div><div class="digits">${esc(ui.digits)}</div>`
+    // Home (Monica, 2026-12-16): the phone's picture where a call's circle sits, the name in its place at the Menu/Contacts title size.
+    ? who({ name: prog.caller, ini: prog.ini }, '').replace(/<div class="name">.*?<\/div>/, `<div class="name ptitle">${esc(prog.name).replace(/tl/g, '<span class="kt">t</span>l')}</div>`).replace('id="status"></div>', `id="status">${esc(ui.digits)}</div>`)
     : who(ui.caller, 'ring');   // the circle pulses through the whole call, ringing and talking (Monica, 2026-12-12)
   const button = ui.mode === 'incoming'
     ? `<button class="call decline" id="decline" aria-label="Decline">${PHONE_SVG}</button><button class="call go" id="accept" aria-label="Accept">${PHONE_SVG}</button>`
     : `<button class="call ${ui.mode === 'idle' ? '' : 'end'}" id="callBtn" aria-label="${ui.mode === 'idle' ? 'Call' : 'End call'}">${PHONE_SVG}</button>`;
-  s.innerHTML = `<div class="head ${ui.mode === 'idle' ? '' : 'in'}">${head}</div><div class="dial">${pad()}<div class="row">${button}</div></div>`;
+  s.innerHTML = `<div class="head in">${head}</div><div class="dial">${pad()}<div class="row">${button}</div></div>`;
   for (const b of s.querySelectorAll('.k')) b.classList.add('glass');
   for (const b of s.querySelectorAll('.k')) b.addEventListener('pointerdown', (e) => { e.preventDefault(); press(b.dataset.k, b); });
   $('callBtn')?.addEventListener('click', () => (ui.mode === 'idle' ? dialIntro() : endCall()));
