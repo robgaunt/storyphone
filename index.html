@@ -77,6 +77,13 @@ html.real .phone::before,html.real .bar{display:none}
 .call.go{animation:bob 1s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-5px)}}
 .phone.ringing .tabs{visibility:hidden}
+/* First visit (Monica, 2026-12-19): a tip over Menu, pointing at it, naming the other phone. */
+.tip{position:absolute;z-index:7;max-width:138px;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.94);color:#1c1c1e;font-size:13px;font-weight:600;line-height:1.25;box-shadow:0 8px 28px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);pointer-events:none;transform-origin:var(--ax) 100%;animation:tipin .35s cubic-bezier(.2,.9,.3,1.3) both}
+.tip::after{content:"";position:absolute;bottom:-7px;left:var(--ax);width:16px;height:16px;margin-left:-8px;background:inherit;border-radius:3px;transform:rotate(45deg);clip-path:polygon(100% 0,100% 100%,0 100%)}
+.tip.out{animation:tipout .2s ease-in both}
+@keyframes tipin{from{opacity:0;transform:scale(.6) translateY(8px)}}
+@keyframes tipout{to{opacity:0;transform:scale(.9)}}
+@media (prefers-reduced-motion:reduce){.tip,.tip.out{animation:none}}
 .incoming{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;padding-top:30px}
 .incoming .from{font-size:15px;color:var(--top);opacity:.85}
 .incoming .name{font-size:38px;font-weight:400;margin-top:4px;text-align:center}
@@ -587,6 +594,27 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'Escape' && ui.mode !== 'idle') endCall();
 });
 
+// First visit: a tip pointing at Menu, naming the other phone (Monica, 2026-12-19). Once per device;
+// any tap puts it away.
+if (!store.get('menu-tip', false)) setTimeout(() => {
+  const menu = document.querySelector('.tab[data-tab=menu]'), phone = $('phone');
+  if (!menu || ui.mode !== 'idle') return;
+  const other = DATA.programs.find((p) => p !== prog);
+  if (!other) return;
+  const tip = document.createElement('div');
+  tip.className = 'tip';
+  tip.textContent = `Switch to the ${other.name} here`;
+  phone.append(tip);
+  // Placed in the phone's own layout (it is scaled as a whole): above the bottom bar, its point on Menu's centre.
+  let el = menu, x = 0, y = 0; while (el && el !== phone) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+  const mx = x + menu.offsetWidth / 2, left = 10;   // the call button sits just to its right, so the tip keeps to the left edge
+  tip.style.left = left + 'px';
+  tip.style.bottom = (phone.clientHeight - y + 12) + 'px';
+  tip.style.setProperty('--ax', (mx - left) + 'px');
+  store.set('menu-tip', true);
+  const away = () => { tip.classList.add('out'); setTimeout(() => tip.remove(), 220); removeEventListener('pointerdown', away, true); };
+  addEventListener('pointerdown', away, true);
+}, 900);
 render();
 }
 </script>
