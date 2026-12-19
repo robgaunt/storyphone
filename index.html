@@ -20,6 +20,12 @@ body{background:#0b0b0d;color:var(--ink);font:17px/1.3 -apple-system,BlinkMacSys
 body{background:#000}
 .phone{border-radius:54px;box-shadow:0 0 0 11px #1c1c1f,0 0 0 13px #3a3a40,0 40px 90px rgba(0,0,0,.6)}
 .phone::before{content:"";position:absolute;top:11px;left:50%;translate:-50% 0;width:120px;height:34px;border-radius:20px;background:#000;z-index:5}
+/* On a real phone (Monica, 2026-12-19): no drawn phone round it; the screen goes out to the phone's own
+   edges, its background reaching every border, and the phone's own status bar stands in for the drawn one. */
+html.real{background:var(--bgimg) #000;transition:background .4s}
+html.real body{background:none}
+html.real .phone{background:none;box-shadow:none;border-radius:0;transition:none}
+html.real .phone::before,html.real .bar{display:none}
 .bar{display:flex;align-items:center;justify-content:space-between;position:absolute;z-index:6;top:11px;height:34px;left:50%;translate:-50% 0;width:min(calc(100% - 44px),330px);padding:0;font-weight:600;font-size:17px;letter-spacing:-.01em}
 .bar span{display:flex;align-items:center}
 #clock{padding-left:25px}
@@ -131,15 +137,16 @@ new IntersectionObserver((es) => {
 // On its own website (not inside claude.ai's frame) the page can see the real screen: the smallest
 // viewport (the browser's bars all showing) less the notch and home-bar areas, from this probe.
 const ON_OWN = (() => { try { return window.top === window; } catch { return false; } })();
-const probe = document.createElement('div');
-probe.style.cssText = 'position:fixed;left:0;width:1px;top:env(safe-area-inset-top);height:calc(100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom));pointer-events:none;visibility:hidden';
+const probe = document.createElement('div');   // the whole screen, status bar and home-bar areas included: the design's 844 has them
+probe.style.cssText = 'position:fixed;left:0;width:1px;top:0;height:100svh;pointer-events:none;visibility:hidden';
 document.documentElement.append(probe);
 function fit() {
   const vw = window.innerWidth, vh = window.innerHeight, st = document.documentElement.style;
   const small = vw < 600;
+  document.documentElement.classList.toggle('real', small);   // a phone: the screen alone, edge to edge
   if (ON_OWN && small) {
-    const r = probe.getBoundingClientRect(), room = Math.max(200, r.height), pad = 4;
-    st.setProperty('--s', Math.min((vw - 2 * pad) / (390 + 26), (room - 2 * pad) / (844 + 26)));
+    const r = probe.getBoundingClientRect(), room = Math.max(200, r.height);
+    st.setProperty('--s', Math.min(vw / 390, room / 844));
     st.setProperty('--cy', `${r.top + room / 2}px`);
     return;
   }
@@ -150,7 +157,7 @@ function fit() {
   const TOOLBAR = 146;
   const top = small && seen ? seen.top : 0, bottom = small ? TOOLBAR : 0;
   const room = Math.max(200, (small && seen ? seen.height : vh) - bottom);
-  const frameW = 390 + 26, frameH = 844 + 26, pad = small ? 4 : vh * .02;
+  const frameW = small ? 390 : 390 + 26, frameH = small ? 844 : 844 + 26, pad = small ? 0 : vh * .02;
   st.setProperty('--s', Math.min(small ? 9 : 1, (vw - 2 * pad) / frameW, (room - 2 * pad) / frameH));
   st.setProperty('--cy', `${top + room / 2}px`);
 }
