@@ -78,6 +78,7 @@ html.real .phone::before,html.real .bar{display:none}
 /* First visit (Monica, 2026-12-19): a tip over Menu, pointing at it, naming the other phone. */
 .tip{position:absolute;z-index:7;box-sizing:border-box;box-shadow:0 8px 28px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);pointer-events:none;transform-origin:var(--ax) 100%;animation:tipin .35s cubic-bezier(.2,.9,.3,1.3) both}
 .tip .tx{position:absolute;white-space:pre}
+.tip .tx span{margin-right:calc(-1 * var(--ls, 0em))}   /* letter-spacing also follows a line's last letter: taken back, so a line's box is its letters and centring is true (2026-12-20) */
 .tip.hug .tx{position:static}
 .tip::after{content:"";position:absolute;top:100%;left:calc(var(--ax) - var(--aw) / 2);width:var(--aw);height:var(--ah);background:inherit;clip-path:var(--ap)}
 .tip.out{animation:tipout .2s ease-in both}
@@ -621,7 +622,7 @@ function drawTip(t, c) {   // builds or restyles a tip element in the phone's ow
   const menu = document.querySelector('.tab[data-tab=menu]'), phone = $('phone');
   if (!menu) return t;
   if (!t) { t = document.createElement('div'); t.className = 'tip'; t.innerHTML = '<div class="tx"></div>'; phone.append(t); }
-  const tx = t.querySelector('.tx'); tx.textContent = tipText(c);
+  const tx = t.querySelector('.tx'); tx.innerHTML = tipText(c).split('\n').map((l) => `<div><span>${esc(l)}</span></div>`).join('');
   let el = menu, x = 0, y = 0; while (el && el !== phone) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
   const mx = x + menu.offsetWidth / 2, point = y - c.gap;
   const rgb = [1, 3, 5].map((i) => parseInt(c.fill.slice(i, i + 2), 16)).join(',');
@@ -631,10 +632,13 @@ function drawTip(t, c) {   // builds or restyles a tip element in the phone's ow
   t.classList.toggle('hug', !!c.hug);
   Object.assign(tx.style, { fontFamily: FONT_STACK(c.font), fontWeight: c.weight, fontSize: c.size + 'px', letterSpacing: (c.track / 100) + 'em',
     lineHeight: c.lead / 100, textTransform: c.caps ? 'uppercase' : '', color: c.ink, textAlign: c.align, left: c.tx + 'px', top: c.ty + 'px', width: c.tw ? c.tw + 'px' : '' });
+  tx.style.setProperty('--ls', (c.track / 100) + 'em');
   t.style.setProperty('--ax', c.ax + 'px'); t.style.setProperty('--aw', c.aw + 'px'); t.style.setProperty('--ah', c.ah + 'px'); t.style.setProperty('--ap', tipArrow(c));
   return t;
 }
-window.__tip = { TIP, drawTip, tipText };
+window.__tip = { TIP, drawTip, tipText,   // for the editing window's Tip view (tip.js)
+  programs: () => DATA.programs.map((p) => [p.id, p.name]), program: () => prog.id,
+  setProgram(id) { const p = DATA.programs.find((x) => x.id === id); if (p && p !== prog) { if (call) endCall(); prog = p; store.set('program', p.id); } render(); } };
 setTimeout(() => {
   if (window.__tipEditor || ui.mode !== 'idle' || !tipText(TIP)) return;
   const tip = drawTip(null, TIP);
