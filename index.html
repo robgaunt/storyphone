@@ -78,7 +78,7 @@ html.real .phone::before,html.real .bar{display:none}
 @keyframes bob{50%{transform:translateY(-5px)}}
 .phone.ringing .tabs{visibility:hidden}
 /* First visit (Monica, 2026-12-19): a tip over Menu, pointing at it, naming the other phone. */
-.tip{position:absolute;z-index:7;max-width:138px;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.9);color:#1c1c1e;font-family:"M PLUS Rounded 1c",ui-rounded,-apple-system,system-ui,sans-serif;font-size:13px;font-weight:800;line-height:1.25;box-shadow:0 8px 28px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);pointer-events:none;transform-origin:var(--ax) 100%;animation:tipin .35s cubic-bezier(.2,.9,.3,1.3) both}
+.tip{position:absolute;z-index:7;white-space:pre;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.9);color:#1c1c1e;font-family:"M PLUS Rounded 1c",ui-rounded,-apple-system,system-ui,sans-serif;font-size:13px;font-weight:800;line-height:1.25;box-shadow:0 8px 28px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);pointer-events:none;transform-origin:var(--ax) 100%;animation:tipin .35s cubic-bezier(.2,.9,.3,1.3) both}
 .tip::after{content:"";position:absolute;bottom:-7px;left:var(--ax);width:16px;height:16px;margin-left:-8px;background:inherit;border-radius:3px;transform:rotate(45deg);clip-path:polygon(100% 0,100% 100%,0 100%)}
 .tip.out{animation:tipout .2s ease-in both}
 @keyframes tipin{from{opacity:0;transform:scale(.6) translateY(8px)}}
@@ -391,7 +391,7 @@ function render() {
   const s = $('screen');
   $('phone').classList.toggle('ringing', ui.mode === 'incoming');
   if (ui.mode === 'incoming') {
-    s.innerHTML = `<div class="incoming"><div class="from">${esc(prog.name)}</div><div class="name">${esc(ui.caller.name)}</div><div class="status" id="status"></div>
+    s.innerHTML = `<div class="incoming"><div class="name">${esc(ui.caller.name)}</div><div class="status" id="status"></div>
       ${iconOf(ui.caller.name) ? `<img class="avatar ring" src="${iconOf(ui.caller.name)}" alt="">` : `<div class="avatar ring" style="background:${grad(ui.caller.name)};color:${ink(ui.caller.name)}">${esc(ui.caller.ini)}</div>`}
       <div class="answer2"><div><button class="call decline" id="decline" aria-label="Decline">${PHONE_SVG}</button>Decline</div><div><button class="call go" id="accept" aria-label="Accept">${PHONE_SVG}</button>Accept</div></div></div>`;
     $('accept').addEventListener('click', acceptSurprise);
@@ -603,7 +603,7 @@ setTimeout(() => {
   if (!other) return;
   const tip = document.createElement('div');
   tip.className = 'tip';
-  tip.textContent = `Switch to the ${other.name}`;
+  tip.textContent = `Switch to the\n${other.name}`;   // two lines, always (Monica, 2026-12-20)
   phone.append(tip);
   // Placed in the phone's own layout (it is scaled as a whole): above the bottom bar, its point on Menu's centre.
   let el = menu, x = 0, y = 0; while (el && el !== phone) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
