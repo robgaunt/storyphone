@@ -87,6 +87,7 @@ html.real .phone::before,html.real .bar{display:none}
 .incoming{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;padding-top:30px}
 .incoming .from{font-size:15px;color:var(--top);opacity:.85}
 .incoming .name{font-size:38px;font-weight:400;margin-top:4px;text-align:center}
+.incoming .hd{height:175.1px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}   /* "is calling…" sits on the same line as the outgoing "calling…", one- or two-line names alike (Monica, 2026-12-20) */
 .incoming .avatar{width:150px;height:150px;font-size:66px;margin:auto 0}
 .answer2{display:flex;justify-content:space-between;width:100%;padding:0 24px;margin-bottom:34px}
 .answer2 div{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:15px;color:var(--ink)}
@@ -391,7 +392,7 @@ function render() {
   const s = $('screen');
   $('phone').classList.toggle('ringing', ui.mode === 'incoming');
   if (ui.mode === 'incoming') {
-    s.innerHTML = `<div class="incoming"><div class="name">${esc(ui.caller.name)}</div><div class="status" id="status"></div>
+    s.innerHTML = `<div class="incoming"><div class="hd"><div class="name">${esc(ui.caller.name)}</div><div class="status" id="status"></div></div>
       ${iconOf(ui.caller.name) ? `<img class="avatar ring" src="${iconOf(ui.caller.name)}" alt="">` : `<div class="avatar ring" style="background:${grad(ui.caller.name)};color:${ink(ui.caller.name)}">${esc(ui.caller.ini)}</div>`}
       <div class="answer2"><div><button class="call decline" id="decline" aria-label="Decline">${PHONE_SVG}</button>Decline</div><div><button class="call go" id="accept" aria-label="Accept">${PHONE_SVG}</button>Accept</div></div></div>`;
     $('accept').addEventListener('click', acceptSurprise);
