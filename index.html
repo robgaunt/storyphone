@@ -76,11 +76,15 @@ html.real .phone::before,html.real .bar{display:none}
 .call.decline{grid-column:1}
 .phone.ringing .tabs{visibility:hidden}
 /* First visit (Monica, 2026-12-19): a tip over Menu, pointing at it, naming the other phone. */
-.tip{position:absolute;z-index:7;box-sizing:border-box;box-shadow:0 8px 28px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);pointer-events:none;transform-origin:var(--ax) 100%;animation:tipin .35s cubic-bezier(.2,.9,.3,1.3) both}
-.tip .tx{position:absolute;white-space:pre}
+.tip{position:absolute;z-index:7;box-sizing:border-box;pointer-events:none;transform-origin:var(--ax) 100%;animation:tipin .35s cubic-bezier(.2,.9,.3,1.3) both}
+/* the bubble and its arrow are one shape (one fill, one blur, one shadow), so they meet with no seam (2026-12-20) */
+.tip .tip-bg,.tip .tip-sh{position:absolute;left:0;top:0}
+.tip .tip-bg{-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
+.tip .tip-sh{pointer-events:none}
+.tip .tip-sh i{position:absolute}
+.tip .tx{position:absolute;white-space:pre;z-index:1}
 .tip .tx span{margin-right:calc(-1 * var(--ls, 0em))}   /* letter-spacing also follows a line's last letter: taken back, so a line's box is its letters and centring is true (2026-12-20) */
-.tip.hug .tx{position:static}
-.tip::after{content:"";position:absolute;top:100%;left:calc(var(--ax) - var(--aw) / 2);width:var(--aw);height:var(--ah);background:inherit;clip-path:var(--ap)}
+.tip.hug .tx{position:relative}
 .tip.out{animation:tipout .2s ease-in both}
 @keyframes tipin{from{opacity:0;transform:scale(.6) translateY(8px)}}
 @keyframes tipout{to{opacity:0;transform:scale(.9)}}
@@ -614,21 +618,24 @@ const TIP = {
 };
 const FONT_STACK = (f) => `"${f}",ui-rounded,-apple-system,system-ui,sans-serif`;
 function tipText(c) { const other = DATA.programs.find((p) => p !== prog); return other ? c.text.replaceAll('{phone}', other.name) : ''; }
-function tipArrow(c) {   // a triangle, its point rounded
-  const w = c.aw, h = c.ah, len = Math.hypot(w / 2, h), k = Math.min(.5, c.round / (len || 1));
-  const p1 = [w / 2 + (w / 2) * k, h - h * k], p2 = [w / 2 - (w / 2) * k, h - h * k];
-  return `path('M0 0 L${w} 0 L${p1[0].toFixed(2)} ${p1[1].toFixed(2)} Q${w / 2} ${h} ${p2[0].toFixed(2)} ${p2[1].toFixed(2)} Z')`;
+function tipShape(W, H, c, ox = 0, oy = 0) {   // the bubble's outline with its arrow, as one path
+  const f = (v) => +v.toFixed(2), r = Math.max(0, Math.min(c.radius, W / 2, H / 2)), ah = c.ah, P = (x, y) => `${f(x + ox)} ${f(y + oy)}`;
+  let arrow = '';
+  if (c.aw > 0 && ah > 0) {
+    const ax = c.ax, bl = ax - c.aw / 2, br = ax + c.aw / 2, len = Math.hypot(c.aw / 2, ah), k = Math.min(.5, (c.round || 0) / (len || 1));
+    arrow = `H${f(br + ox)} L${P(ax + (br - ax) * k, H + ah - ah * k)} Q${P(ax, H + ah)} ${P(ax + (bl - ax) * k, H + ah - ah * k)} L${P(bl, H)} `;
+  }
+  return `M${P(r, 0)} H${f(W - r + ox)} A${r} ${r} 0 0 1 ${P(W, r)} V${f(H - r + oy)} A${r} ${r} 0 0 1 ${P(W - r, H)} ${arrow}H${f(r + ox)} A${r} ${r} 0 0 1 ${P(0, H - r)} V${f(r + oy)} A${r} ${r} 0 0 1 ${P(r, 0)} Z`;
 }
 function drawTip(t, c) {   // builds or restyles a tip element in the phone's own layout (it is scaled as a whole)
   const menu = document.querySelector('.tab[data-tab=menu]'), phone = $('phone');
   if (!menu) return t;
-  if (!t) { t = document.createElement('div'); t.className = 'tip'; t.innerHTML = '<div class="tx"></div>'; phone.append(t); }
+  if (!t) { t = document.createElement('div'); t.className = 'tip'; t.innerHTML = '<div class="tip-sh"><i></i></div><div class="tip-bg"></div><div class="tx"></div>'; phone.append(t); }
   const tx = t.querySelector('.tx'); tx.innerHTML = tipText(c).split('\n').map((l) => `<div><span>${esc(l)}</span></div>`).join('');
   let el = menu, x = 0, y = 0; while (el && el !== phone) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
   const mx = x + menu.offsetWidth / 2 + (c.dx || 0), point = y - c.gap;
   const rgb = [1, 3, 5].map((i) => parseInt(c.fill.slice(i, i + 2), 16)).join(',');
-  Object.assign(t.style, { left: (mx - c.ax) + 'px', bottom: (phone.clientHeight - point + c.ah) + 'px', borderRadius: c.radius + 'px',
-    background: `rgba(${rgb},${c.alpha / 100})`, boxShadow: c.shadow ? `0 ${c.shadow * .29}px ${c.shadow}px rgba(0,0,0,.28)` : 'none',
+  Object.assign(t.style, { left: (mx - c.ax) + 'px', bottom: (phone.clientHeight - point + c.ah) + 'px',
     width: c.hug ? '' : c.w + 'px', height: c.hug ? '' : c.h + 'px', padding: c.hug ? `${c.ty}px ${c.tx}px` : '0' });
   t.classList.toggle('hug', !!c.hug);
   const fixedT = c.tsize === 'fixed';
@@ -637,8 +644,17 @@ function drawTip(t, c) {   // builds or restyles a tip element in the phone's ow
     left: c.hcon === 'center' ? `calc(50% + ${c.tx}px)` : c.hcon === 'right' ? '' : c.tx + 'px', right: c.hcon === 'right' ? c.tx + 'px' : '',
     transform: c.hcon === 'center' ? 'translateX(-50%)' : '',
     width: fixedT && c.tw ? c.tw + 'px' : '', height: fixedT && c.th ? c.th + 'px' : '', display: fixedT && c.th ? 'flex' : '', flexDirection: 'column', justifyContent: { top: 'flex-start', middle: 'center', bottom: 'flex-end' }[c.valign || 'top'] });
+  if (c.hug) Object.assign(tx.style, { left: '', right: '', top: '', transform: '' });   // hugging: the padding places it
   tx.style.setProperty('--ls', (c.track / 100) + 'em');
-  t.style.setProperty('--ax', c.ax + 'px'); t.style.setProperty('--aw', c.aw + 'px'); t.style.setProperty('--ah', c.ah + 'px'); t.style.setProperty('--ap', tipArrow(c));
+  t.style.setProperty('--ax', c.ax + 'px');
+  // the shape: its fill (with the blur behind it) and its shadow, drawn only outside it, as a box-shadow is
+  const W = t.offsetWidth, H = t.offsetHeight, bg = t.querySelector('.tip-bg'), sh = t.querySelector('.tip-sh'), shi = sh.firstChild;
+  Object.assign(bg.style, { width: W + 'px', height: (H + c.ah) + 'px', background: `rgba(${rgb},${c.alpha / 100})`, clipPath: `path('${tipShape(W, H, c)}')` });
+  const E = Math.ceil(c.shadow * 1.5 + 12), oy = c.shadow * .29;
+  sh.style.display = c.shadow ? '' : 'none';
+  Object.assign(sh.style, { left: -E + 'px', top: -E + 'px', width: (W + 2 * E) + 'px', height: (H + c.ah + 2 * E) + 'px', filter: `blur(${c.shadow / 2}px)`,
+    clipPath: `path(evenodd, 'M0 0 H${W + 2 * E} V${H + c.ah + 2 * E} H0 Z ${tipShape(W, H, c, E, E)}')` });
+  Object.assign(shi.style, { left: E + 'px', top: (E + oy) + 'px', width: W + 'px', height: (H + c.ah) + 'px', background: 'rgba(0,0,0,.28)', clipPath: `path('${tipShape(W, H, c)}')` });
   return t;
 }
 window.__tip = { TIP, drawTip, tipText,   // for the editing window's Tip view (tip.js)
