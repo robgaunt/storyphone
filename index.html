@@ -76,15 +76,17 @@ html.real .phone::before,html.real .bar{display:none}
 .call.decline{grid-column:1}
 .phone.ringing .tabs{visibility:hidden}
 /* First visit (Monica, 2026-12-19): a tip over Menu, pointing at it, naming the other phone. */
-.tip{position:absolute;z-index:7;white-space:pre;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.9);color:#1c1c1e;font-family:"M PLUS Rounded 1c",ui-rounded,-apple-system,system-ui,sans-serif;font-size:13px;font-weight:400;letter-spacing:-.05em;line-height:1.25;box-shadow:0 8px 28px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);pointer-events:none;transform-origin:var(--ax) 100%;animation:tipin .35s cubic-bezier(.2,.9,.3,1.3) both}
-.tip::after{content:"";position:absolute;bottom:-7px;left:var(--ax);width:16px;height:16px;margin-left:-8px;background:inherit;border-radius:3px;transform:rotate(45deg);clip-path:polygon(100% 0,100% 100%,0 100%)}
+.tip{position:absolute;z-index:7;box-sizing:border-box;box-shadow:0 8px 28px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);pointer-events:none;transform-origin:var(--ax) 100%;animation:tipin .35s cubic-bezier(.2,.9,.3,1.3) both}
+.tip .tx{position:absolute;white-space:pre}
+.tip.hug .tx{position:static}
+.tip::after{content:"";position:absolute;top:100%;left:calc(var(--ax) - var(--aw) / 2);width:var(--aw);height:var(--ah);background:inherit;clip-path:var(--ap)}
 .tip.out{animation:tipout .2s ease-in both}
 @keyframes tipin{from{opacity:0;transform:scale(.6) translateY(8px)}}
 @keyframes tipout{to{opacity:0;transform:scale(.9)}}
 @media (prefers-reduced-motion:reduce){.tip,.tip.out{animation:none}}
 .incoming{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;padding-top:30px}
 .incoming .from{font-size:15px;color:var(--top);opacity:.85}
-.incoming .name{font-size:38px;font-weight:400;margin-top:4px;text-align:center}
+.incoming .name{font-size:38px;font-weight:400;margin-top:4px;margin-bottom:5.4px;text-align:center}   /* its last line sits on the outgoing name's baseline (Monica, 2026-12-20) */
 .incoming .hd{height:175.1px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}   /* "is calling…" sits on the same line as the outgoing "calling…", one- or two-line names alike (Monica, 2026-12-20) */
 .incoming .avatar{width:150px;height:150px;font-size:66px;margin:auto 0}
 .answer2{display:flex;justify-content:space-between;width:100%;padding:0 24px;margin-bottom:34px}
@@ -555,7 +557,7 @@ function menuView(s) {
   s.innerHTML = `<div class="view"><h2>Menu</h2>
     <div class="group glass">${DATA.programs.map((p) => `<button class="item" role="menuitemradio" aria-checked="${p === prog}" data-p="${p.id}">${PHONE_ICONS[p.id] ? `<img class="dot" src="${PHONE_ICONS[p.id]}" alt="">` : `<span class="dot" style="background:${grad(p.caller)};color:${ink(p.caller)}">${esc(p.ini)}</span>`}${esc(p.name)}<span class="tick">✓</span></button>`).join('')}</div>
     ${prog.blind?.length ? `<div class="group glass">${left != null
-      ? `<button class="btn quiet" id="cancelSurprise">Cancel the surprise call</button><p class="note">Keep this phone open. A surprise character will call in <b id="left">${left}</b> seconds.</p>`
+      ? `<button class="btn quiet" id="cancelSurprise">Cancel the surprise call</button><p class="note">Keep this phone open. A surprise character<br>will call in <b id="left">${left}</b> seconds.</p>`
       : `<button class="btn" id="getSurprise">Get a surprise call</button><p class="note" style="white-space:nowrap">${NOTE_TEXT}</p>`}</div>` : ''}
   </div>`;
   for (const b of s.querySelectorAll('[data-p]')) b.addEventListener('click', () => { const p = DATA.programs.find((x) => x.id === b.dataset.p); if (p !== prog) { if (call) endCall(); prog = p; store.set('program', p.id); } render(); });
@@ -567,10 +569,13 @@ function menuView(s) {
 // 20 sec." on one line, at its size; whatever text goes there (the countdown) wraps inside it, left-aligned.
 const SURPRISE_MS = 20000;   // 20 seconds (Monica, 2026-12-12; was 30 s, before that 1 minute)
 const NOTE_TEXT = 'A surprise character will call you in 20 sec.';
+// the countdown's first line, "…A surprise character", is a hair wider: the box takes the wider of the two (2026-12-20)
+const NOTE_LINE1 = 'Keep this phone open. A surprise character';
+const NOTE_WIDEST = () => { const c = document.createElement('canvas').getContext('2d'), n = document.querySelector('.note'); if (!n) return NOTE_TEXT; const st = getComputedStyle(n); c.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`; return c.measureText(NOTE_LINE1).width > c.measureText(NOTE_TEXT).width ? NOTE_LINE1 : NOTE_TEXT; };
 document.fonts?.ready.then(() => fitNote());   // measured again in its real font, once that has loaded
 function fitNote() {
   const n = document.querySelector('.note'); if (!n) return;
-  const m = document.createElement('span'); m.textContent = NOTE_TEXT;
+  const m = document.createElement('span'); m.textContent = NOTE_WIDEST();
   m.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap';
   n.appendChild(m);   // its exact width in layout pixels: the drawn width undone by the screen's scale
   const s = (document.querySelector('.phone')?.getBoundingClientRect().width || 390) / 390;
@@ -594,22 +599,45 @@ document.addEventListener('keydown', (e) => {
 });
 
 // A tip pointing at Menu, naming the other phone (Monica, 2026-12-19): on every page load, never while
-// clicking around; any tap puts it away (2026-12-20).
-setTimeout(() => {
+// clicking around; any tap puts it away (2026-12-20). Everything about it is TIP, set in the editing
+// window's Tip view (layout.html, tip.js) and pasted here.
+const TIP = {
+  text: 'Switch to the\n{phone}',   // {phone}: the other phone's name
+  font: 'M PLUS Rounded 1c', weight: 400, size: 13, track: -5, lead: 125, align: 'left', ink: '#1c1c1e',
+  fill: '#ffffff', alpha: 90, radius: 14, shadow: 28,
+  hug: true, w: 160, h: 49,          // the bubble: hugs its text (padding tx, ty) or a fixed size
+  tx: 12, ty: 8, tw: 0,              // the text box inside the bubble; tw 0 = as wide as its text
+  ax: 77, gap: 4,                    // the arrow's point: on Menu's centre, gap above Menu; ax = the point from the bubble's left
+  aw: 18, ah: 8, round: 2,           // the arrow: base width, height, roundness of its point
+};
+const FONT_STACK = (f) => `"${f}",ui-rounded,-apple-system,system-ui,sans-serif`;
+function tipText(c) { const other = DATA.programs.find((p) => p !== prog); return other ? c.text.replaceAll('{phone}', other.name) : ''; }
+function tipArrow(c) {   // a triangle, its point rounded
+  const w = c.aw, h = c.ah, len = Math.hypot(w / 2, h), k = Math.min(.5, c.round / (len || 1));
+  const p1 = [w / 2 + (w / 2) * k, h - h * k], p2 = [w / 2 - (w / 2) * k, h - h * k];
+  return `path('M0 0 L${w} 0 L${p1[0].toFixed(2)} ${p1[1].toFixed(2)} Q${w / 2} ${h} ${p2[0].toFixed(2)} ${p2[1].toFixed(2)} Z')`;
+}
+function drawTip(t, c) {   // builds or restyles a tip element in the phone's own layout (it is scaled as a whole)
   const menu = document.querySelector('.tab[data-tab=menu]'), phone = $('phone');
-  if (!menu || ui.mode !== 'idle') return;
-  const other = DATA.programs.find((p) => p !== prog);
-  if (!other) return;
-  const tip = document.createElement('div');
-  tip.className = 'tip';
-  tip.textContent = `Switch to the\n${other.name}`;   // two lines, always (Monica, 2026-12-20)
-  phone.append(tip);
-  // Placed in the phone's own layout (it is scaled as a whole): above the bottom bar, its point on Menu's centre.
+  if (!menu) return t;
+  if (!t) { t = document.createElement('div'); t.className = 'tip'; t.innerHTML = '<div class="tx"></div>'; phone.append(t); }
+  const tx = t.querySelector('.tx'); tx.textContent = tipText(c);
   let el = menu, x = 0, y = 0; while (el && el !== phone) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
-  const mx = x + menu.offsetWidth / 2, left = 10;   // the call button sits just to its right, so the tip keeps to the left edge
-  tip.style.left = left + 'px';
-  tip.style.bottom = (phone.clientHeight - y + 12) + 'px';
-  tip.style.setProperty('--ax', (mx - left) + 'px');
+  const mx = x + menu.offsetWidth / 2, point = y - c.gap;
+  const rgb = [1, 3, 5].map((i) => parseInt(c.fill.slice(i, i + 2), 16)).join(',');
+  Object.assign(t.style, { left: (mx - c.ax) + 'px', bottom: (phone.clientHeight - point + c.ah) + 'px', borderRadius: c.radius + 'px',
+    background: `rgba(${rgb},${c.alpha / 100})`, boxShadow: c.shadow ? `0 ${c.shadow * .29}px ${c.shadow}px rgba(0,0,0,.28)` : 'none',
+    width: c.hug ? '' : c.w + 'px', height: c.hug ? '' : c.h + 'px', padding: c.hug ? `${c.ty}px ${c.tx}px` : '0' });
+  t.classList.toggle('hug', !!c.hug);
+  Object.assign(tx.style, { fontFamily: FONT_STACK(c.font), fontWeight: c.weight, fontSize: c.size + 'px', letterSpacing: (c.track / 100) + 'em',
+    lineHeight: c.lead / 100, color: c.ink, textAlign: c.align, left: c.tx + 'px', top: c.ty + 'px', width: c.tw ? c.tw + 'px' : '' });
+  t.style.setProperty('--ax', c.ax + 'px'); t.style.setProperty('--aw', c.aw + 'px'); t.style.setProperty('--ah', c.ah + 'px'); t.style.setProperty('--ap', tipArrow(c));
+  return t;
+}
+window.__tip = { TIP, drawTip, tipText };
+setTimeout(() => {
+  if (window.__tipEditor || ui.mode !== 'idle' || !tipText(TIP)) return;
+  const tip = drawTip(null, TIP);
   const away = () => { tip.classList.add('out'); setTimeout(() => tip.remove(), 220); removeEventListener('pointerdown', away, true); };
   addEventListener('pointerdown', away, true);
 }, 900);
