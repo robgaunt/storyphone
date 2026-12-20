@@ -649,7 +649,10 @@ function drawTip(t, c) {   // builds or restyles a tip element in the phone's ow
   t.style.setProperty('--ax', c.ax + 'px');
   // the shape: its fill (with the blur behind it) and its shadow, drawn only outside it, as a box-shadow is
   const W = t.offsetWidth, H = t.offsetHeight, bg = t.querySelector('.tip-bg'), sh = t.querySelector('.tip-sh'), shi = sh.firstChild;
-  Object.assign(bg.style, { width: W + 'px', height: (H + c.ah) + 'px', background: `rgba(${rgb},${c.alpha / 100})`, clipPath: `path('${tipShape(W, H, c)}')` });
+  // a mask, not a clip-path: a clip-path leaves the blur behind it a rectangle (Chrome), a mask cuts the blur too
+  const m = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${W}' height='${H + c.ah}'><path d='${tipShape(W, H, c)}'/></svg>`)}")`;
+  Object.assign(bg.style, { width: W + 'px', height: (H + c.ah) + 'px', background: `rgba(${rgb},${c.alpha / 100})`, clipPath: '',
+    maskImage: m, webkitMaskImage: m, maskSize: '100% 100%', webkitMaskSize: '100% 100%', maskRepeat: 'no-repeat', webkitMaskRepeat: 'no-repeat' });
   const E = Math.ceil(c.shadow * 1.5 + 12), oy = c.shadow * .29;
   sh.style.display = c.shadow ? '' : 'none';
   Object.assign(sh.style, { left: -E + 'px', top: -E + 'px', width: (W + 2 * E) + 'px', height: (H + c.ah + 2 * E) + 'px', filter: `blur(${c.shadow / 2}px)`,
