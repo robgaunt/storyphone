@@ -607,7 +607,8 @@ const TIP = {
   font: 'M PLUS Rounded 1c', weight: 400, size: 13, track: -5, lead: 125, caps: false, align: 'left', ink: '#1c1c1e',
   fill: '#ffffff', alpha: 90, radius: 14, shadow: 28,
   hug: true, w: 160, h: 49,          // the bubble: hugs its text (padding tx, ty) or a fixed size
-  tx: 12, ty: 8, tw: 0, th: 0, valign: 'top',   // the text box inside the bubble; tw, th 0 = the size of its text
+  tx: 12, ty: 8, tw: 0, th: 0, valign: 'top',   // the text box inside the bubble (when the bubble does not hug it)
+  tsize: 'auto', hcon: 'left',      // auto: the box is its words' size, else tw × th; hcon pins it left (tx from the left edge), center (tx from the centre) or right (tx from the right edge)
   dx: 0, ax: 77, gap: 4,             // the arrow's point: dx from Menu's centre, gap above Menu; ax = the point from the bubble's left
   aw: 18, ah: 8, round: 2,           // the arrow: base width, height, roundness of its point
 };
@@ -630,9 +631,12 @@ function drawTip(t, c) {   // builds or restyles a tip element in the phone's ow
     background: `rgba(${rgb},${c.alpha / 100})`, boxShadow: c.shadow ? `0 ${c.shadow * .29}px ${c.shadow}px rgba(0,0,0,.28)` : 'none',
     width: c.hug ? '' : c.w + 'px', height: c.hug ? '' : c.h + 'px', padding: c.hug ? `${c.ty}px ${c.tx}px` : '0' });
   t.classList.toggle('hug', !!c.hug);
+  const fixedT = c.tsize === 'fixed';
   Object.assign(tx.style, { fontFamily: FONT_STACK(c.font), fontWeight: c.weight, fontSize: c.size + 'px', letterSpacing: (c.track / 100) + 'em',
-    lineHeight: c.lead / 100, textTransform: c.caps ? 'uppercase' : '', color: c.ink, textAlign: c.align, left: c.tx + 'px', top: c.ty + 'px', width: c.tw ? c.tw + 'px' : '',
-    height: c.th ? c.th + 'px' : '', display: c.th ? 'flex' : '', flexDirection: 'column', justifyContent: { top: 'flex-start', middle: 'center', bottom: 'flex-end' }[c.valign || 'top'] });
+    lineHeight: c.lead / 100, textTransform: c.caps ? 'uppercase' : '', color: c.ink, textAlign: c.align, top: c.ty + 'px',
+    left: c.hcon === 'center' ? `calc(50% + ${c.tx}px)` : c.hcon === 'right' ? '' : c.tx + 'px', right: c.hcon === 'right' ? c.tx + 'px' : '',
+    transform: c.hcon === 'center' ? 'translateX(-50%)' : '',
+    width: fixedT && c.tw ? c.tw + 'px' : '', height: fixedT && c.th ? c.th + 'px' : '', display: fixedT && c.th ? 'flex' : '', flexDirection: 'column', justifyContent: { top: 'flex-start', middle: 'center', bottom: 'flex-end' }[c.valign || 'top'] });
   tx.style.setProperty('--ls', (c.track / 100) + 'em');
   t.style.setProperty('--ax', c.ax + 'px'); t.style.setProperty('--aw', c.aw + 'px'); t.style.setProperty('--ah', c.ah + 'px'); t.style.setProperty('--ap', tipArrow(c));
   return t;
