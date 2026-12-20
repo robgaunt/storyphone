@@ -603,7 +603,7 @@ document.addEventListener('keydown', (e) => {
 // window's Tip view (layout.html, tip.js) and pasted here.
 const TIP = {
   text: 'Switch to the\n{phone}',   // {phone}: the other phone's name
-  font: 'M PLUS Rounded 1c', weight: 400, size: 13, track: -5, lead: 125, align: 'left', ink: '#1c1c1e',
+  font: 'M PLUS Rounded 1c', weight: 400, size: 13, track: -5, lead: 125, caps: false, align: 'left', ink: '#1c1c1e',
   fill: '#ffffff', alpha: 90, radius: 14, shadow: 28,
   hug: true, w: 160, h: 49,          // the bubble: hugs its text (padding tx, ty) or a fixed size
   tx: 12, ty: 8, tw: 0,              // the text box inside the bubble; tw 0 = as wide as its text
@@ -630,7 +630,7 @@ function drawTip(t, c) {   // builds or restyles a tip element in the phone's ow
     width: c.hug ? '' : c.w + 'px', height: c.hug ? '' : c.h + 'px', padding: c.hug ? `${c.ty}px ${c.tx}px` : '0' });
   t.classList.toggle('hug', !!c.hug);
   Object.assign(tx.style, { fontFamily: FONT_STACK(c.font), fontWeight: c.weight, fontSize: c.size + 'px', letterSpacing: (c.track / 100) + 'em',
-    lineHeight: c.lead / 100, color: c.ink, textAlign: c.align, left: c.tx + 'px', top: c.ty + 'px', width: c.tw ? c.tw + 'px' : '' });
+    lineHeight: c.lead / 100, textTransform: c.caps ? 'uppercase' : '', color: c.ink, textAlign: c.align, left: c.tx + 'px', top: c.ty + 'px', width: c.tw ? c.tw + 'px' : '' });
   t.style.setProperty('--ax', c.ax + 'px'); t.style.setProperty('--aw', c.aw + 'px'); t.style.setProperty('--ah', c.ah + 'px'); t.style.setProperty('--ap', tipArrow(c));
   return t;
 }
