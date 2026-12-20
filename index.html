@@ -603,7 +603,7 @@ if (!store.get('menu-tip', false)) setTimeout(() => {
   if (!other) return;
   const tip = document.createElement('div');
   tip.className = 'tip';
-  tip.textContent = `Switch to the ${other.name} here`;
+  tip.textContent = `Switch to the ${other.name}`;
   phone.append(tip);
   // Placed in the phone's own layout (it is scaled as a whole): above the bottom bar, its point on Menu's centre.
   let el = menu, x = 0, y = 0; while (el && el !== phone) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
