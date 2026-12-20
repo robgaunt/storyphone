@@ -555,7 +555,7 @@ function menuView(s) {
   s.innerHTML = `<div class="view"><h2>Menu</h2>
     <div class="group glass">${DATA.programs.map((p) => `<button class="item" role="menuitemradio" aria-checked="${p === prog}" data-p="${p.id}">${PHONE_ICONS[p.id] ? `<img class="dot" src="${PHONE_ICONS[p.id]}" alt="">` : `<span class="dot" style="background:${grad(p.caller)};color:${ink(p.caller)}">${esc(p.ini)}</span>`}${esc(p.name)}<span class="tick">✓</span></button>`).join('')}</div>
     ${prog.blind?.length ? `<div class="group glass">${left != null
-      ? `<button class="btn quiet" id="cancelSurprise">Cancel the surprise call</button><p class="note">A surprise character will call in <b id="left">${left}</b> seconds. Keep this phone open.</p>`
+      ? `<button class="btn quiet" id="cancelSurprise">Cancel the surprise call</button><p class="note">Keep this phone open. A surprise character will call in <b id="left">${left}</b> seconds.</p>`
       : `<button class="btn" id="getSurprise">Get a surprise call</button><p class="note" style="white-space:nowrap">${NOTE_TEXT}</p>`}</div>` : ''}
   </div>`;
   for (const b of s.querySelectorAll('[data-p]')) b.addEventListener('click', () => { const p = DATA.programs.find((x) => x.id === b.dataset.p); if (p !== prog) { if (call) endCall(); prog = p; store.set('program', p.id); } render(); });
