@@ -7,7 +7,7 @@
 <meta name="claude:search" content="A pretend smartphone for children that calls storybook and holiday characters. Tap the green call button or a number on the keypad to hear the North Pole Hotline or the Nutcracker Phone; a menu switches between them and can schedule a surprise incoming call a minute later. Looks like a phone's dialer and call screen.">
 <meta name="theme-color" content="#c4122b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;800&family=Roboto+Condensed:wght@600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--top:#fff;--ink:#fff;--dim:rgba(255,255,255,.72);--card:rgba(255,255,255,.08);--glass:rgba(255,255,255,.08);--glass2:rgba(255,255,255,.18);--rim:rgba(255,255,255,.16);--shine:rgba(255,255,255,.18);--pick:#5aafff;--go:#34c759;--stop:#ff3b30;--glow:#fff;--bgimg:radial-gradient(120% 70% at 50% 0%,#c41248 0%,#344f69 100%)}
 :root[data-program=nutcracker]{color-scheme:dark;--rim:rgba(255,255,255,.16);--shine:rgba(255,255,255,.18);--top:#fff;--ink:#fff;--dim:rgba(255,255,255,.72);--card:rgba(255,255,255,.08);--bgimg:radial-gradient(120% 70% at 50% 0%,#6b1430 0%,#24040e 100%);--glass:rgba(255,255,255,.08);--glass2:rgba(255,255,255,.18);--pick:#5aafff;--glow:#ffe3a0}
@@ -606,15 +606,15 @@ document.addEventListener('keydown', (e) => {
 // A tip pointing at Menu, naming the other phone (Monica, 2026-12-19): on every page load, never while
 // clicking around; any tap puts it away (2026-12-20). Everything about it is TIP, set in the editing
 // window's Tip view (layout.html, tip.js) and pasted here.
-const TIP = {
-  text: 'Switch to the\n{phone}',   // {phone}: the other phone's name
-  font: 'M PLUS Rounded 1c', weight: 400, size: 13, track: -5, lead: 125, caps: false, align: 'left', ink: '#1c1c1e',
-  fill: '#ffffff', alpha: 90, radius: 14, shadow: 28,
-  hug: true, w: 160, h: 49,          // the bubble: hugs its text (padding tx, ty) or a fixed size
-  tx: 12, ty: 8, tw: 0, th: 0, valign: 'top',   // the text box inside the bubble (when the bubble does not hug it)
-  tsize: 'auto', hcon: 'left',      // auto: the box is its words' size, else tw × th; hcon pins it left (tx from the left edge), center (tx from the centre) or right (tx from the right edge)
-  dx: 0, ax: 77, gap: 4,             // the arrow's point: dx from Menu's centre, gap above Menu; ax = the point from the bubble's left
-  aw: 18, ah: 8, round: 2,           // the arrow: base width, height, roundness of its point
+const TIP = {   // Monica's, from the Tip view (2026-12-20)
+  text: 'Switch to\n{phone}',   // {phone}: the other phone's name
+  font: 'Roboto Condensed', weight: 600, size: 15.5, track: -3, lead: 110, caps: false, align: 'center', ink: '#414148',
+  fill: '#ffffff', alpha: 90, radius: 15.3, shadow: 28,
+  hug: false, w: 130, h: 63,         // the bubble: hugs its text (padding tx, ty) or a fixed size
+  tx: 0, ty: 13.5, tw: 96, th: 32.9, valign: 'top',   // the text box inside the bubble (when the bubble does not hug it)
+  tsize: 'auto', hcon: 'center',    // auto: the box is its words' size, else tw × th; hcon pins it left (tx from the left edge), center (tx from the centre) or right (tx from the right edge)
+  dx: 0, ax: 65, gap: -6.7,          // the arrow's point: dx from Menu's centre, gap above Menu; ax = the point from the bubble's left
+  aw: 18, ah: 21.9, round: 2,        // the arrow: base width, height, roundness of its point
 };
 const FONT_STACK = (f) => `"${f}",ui-rounded,-apple-system,system-ui,sans-serif`;
 function tipText(c) { const other = DATA.programs.find((p) => p !== prog); return other ? c.text.replaceAll('{phone}', other.name) : ''; }
